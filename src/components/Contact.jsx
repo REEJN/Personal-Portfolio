@@ -25,7 +25,7 @@ export default function Contact({ isModalOpen, onOpenContact, onCloseModal, show
     <section id="contact" className="section" style={{ borderBottom: 'none' }}>
       <div className="section-header">
         <div>
-          <span className="section-number">/ 04 — CONNECT</span>
+          <span className="section-number">/ 05 — CONNECT</span>
           <h2 className="section-title">Get In Touch</h2>
         </div>
       </div>

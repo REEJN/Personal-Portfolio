@@ -4,6 +4,7 @@ import Header from './components/Header';
 import Hero from './components/Hero';
 import Projects from './components/Projects';
 import Experience from './components/Experience';
+import Certifications from './components/Certifications';
 import Skills from './components/Skills';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
@@ -91,6 +92,7 @@ function App() {
           />
           <Projects showToast={showToast} />
           <Experience />
+          <Certifications />
           <Skills />
           <Contact
             isModalOpen={isContactModalOpen}
