@@ -66,7 +66,7 @@ export default function Skills() {
     <section id="skills" className="section">
       <div className="section-header">
         <div>
-          <span className="section-number">/ 03 — CAPABILITIES ({totalSkillsCount} SKILLS)</span>
+          <span className="section-number">/ 04 — CAPABILITIES ({totalSkillsCount} SKILLS)</span>
           <h2 className="section-title">Technical Stack &amp; Skills</h2>
         </div>
 

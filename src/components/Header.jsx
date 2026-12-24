@@ -17,6 +17,7 @@ export default function Header({ theme, toggleTheme, onOpenContact }) {
           <li><a href="#about" className="nav-link" onClick={() => setIsMobileMenuOpen(false)}>About</a></li>
           <li><a href="#projects" className="nav-link" onClick={() => setIsMobileMenuOpen(false)}>Projects</a></li>
           <li><a href="#experience" className="nav-link" onClick={() => setIsMobileMenuOpen(false)}>Experience</a></li>
+          <li><a href="#certifications" className="nav-link" onClick={() => setIsMobileMenuOpen(false)}>Badges</a></li>
           <li><a href="#skills" className="nav-link" onClick={() => setIsMobileMenuOpen(false)}>Skills</a></li>
           <li><a href="#contact" className="nav-link" onClick={() => setIsMobileMenuOpen(false)}>Contact</a></li>
         </ul>
