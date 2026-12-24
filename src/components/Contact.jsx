@@ -1,174 +1,179 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  FiCopy,
+  FiCheck,
+  FiArrowUpRight,
+  FiGithub,
+  FiLinkedin,
+  FiMail,
+  FiX,
+} from 'react-icons/fi';
+import ContactForm from './ContactForm';
+import { useReveal } from '../hooks/useReveal';
+import config from '../data/portfolio.config.json';
 
-export default function Contact({ isModalOpen, onOpenContact, onCloseModal, showToast }) {
-  const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
-  const [submitted, setSubmitted] = useState(false);
-  const userEmail = 'Dandan.jenreet@gmail.com';
+export default function Contact({ isModalOpen, onCloseModal, showToast }) {
+  const { profile, contact } = config;
+  const [copied, setCopied] = useState(false);
+  const [sectionRef, isVisible] = useReveal();
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onCloseModal();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isModalOpen, onCloseModal]);
 
   const handleCopyEmail = () => {
-    navigator.clipboard.writeText(userEmail);
-    showToast('Email copied to clipboard!');
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      onCloseModal();
-      showToast('Message sent successfully!');
-      setFormData({ name: '', email: '', subject: '', message: '' });
-    }, 1200);
+    navigator.clipboard?.writeText(contact.email).then(() => {
+      setCopied(true);
+      if (showToast) showToast('Email copied to clipboard');
+      setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   return (
-    <section id="contact" className="section" style={{ borderBottom: 'none' }}>
+    <section
+      id="contact"
+      ref={sectionRef}
+      className={`section reveal ${isVisible ? 'is-visible' : ''}`}
+    >
       <div className="section-header">
         <div>
-          <span className="section-number">/ 04 — CONNECT</span>
+          <span className="section-eyebrow">/ 04 — Connect</span>
           <h2 className="section-title">Get In Touch</h2>
         </div>
       </div>
 
-      <div className="contact-container">
+      <div className="contact-grid">
         <div className="contact-info">
-          <p style={{ fontSize: '1.1rem', lineHeight: '1.6' }}>
-            Have a project in mind, a question, or an opportunity to collaborate?
-            Feel free to send an email or drop a message below.
-          </p>
+          <p className="contact-note">{contact.availabilityNote}</p>
+
+          {contact.responseSla && (
+            <span className="contact-sla">
+              <span className="availability-indicator" aria-hidden="true" />
+              <span>{contact.responseSla}</span>
+            </span>
+          )}
 
           <div className="email-copy-box">
-            <span className="email-text">{userEmail}</span>
-            <button type="button" className="copy-btn" onClick={handleCopyEmail}>
-              COPY EMAIL
+            <span className="email-text">{contact.email}</span>
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              onClick={handleCopyEmail}
+            >
+              {copied ? (
+                <>
+                  <FiCheck aria-hidden="true" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <FiCopy aria-hidden="true" />
+                  <span>Copy</span>
+                </>
+              )}
             </button>
           </div>
 
           <div className="social-links-grid">
-            <a href="https://github.com/REEJN" target="_blank" rel="noreferrer" className="social-card">
-              <span>GITHUB (@REEJN)</span>
-              <span style={{ marginLeft: 'auto' }}>&#8599;</span>
+            <a
+              href={profile.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="social-card"
+            >
+              <span className="social-card-left">
+                <FiGithub aria-hidden="true" />
+                <span>GitHub</span>
+              </span>
+              <FiArrowUpRight aria-hidden="true" />
             </a>
-            <a href="https://linkedin.com/in/dandan-jenree-9a796a417" target="_blank" rel="noreferrer" className="social-card">
-              <span>LINKEDIN</span>
-              <span style={{ marginLeft: 'auto' }}>&#8599;</span>
+
+            <a
+              href={profile.linkedinUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="social-card"
+            >
+              <span className="social-card-left">
+                <FiLinkedin aria-hidden="true" />
+                <span>LinkedIn</span>
+              </span>
+              <FiArrowUpRight aria-hidden="true" />
             </a>
-            <a href={`mailto:${userEmail}`} className="social-card" style={{ gridColumn: 'span 2' }}>
-              <span>DIRECT MAIL ({userEmail})</span>
-              <span style={{ marginLeft: 'auto' }}>&#8599;</span>
+
+            <a
+              href={`mailto:${contact.email}`}
+              className="social-card social-card--wide"
+            >
+              <span className="social-card-left">
+                <FiMail aria-hidden="true" />
+                <span>Direct Email ({contact.email})</span>
+              </span>
+              <FiArrowUpRight aria-hidden="true" />
             </a>
           </div>
         </div>
 
-        <div style={{ border: '1px solid var(--fg)', padding: '2rem', backgroundColor: 'var(--surface)' }}>
-          <h3 style={{ fontSize: '1.25rem', marginBottom: '1rem', fontFamily: 'var(--font-heading)' }}>
-            QUICK MESSAGE
-          </h3>
-          <p style={{ fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-            Send a direct message right from your browser.
-          </p>
-          <button
-            type="button"
-            className="btn-primary"
-            style={{ width: '100%', justifyContent: 'center' }}
-            onClick={onOpenContact}
-          >
-            OPEN MESSAGE FORM &crarr;
-          </button>
+        <div className="message-card">
+          <div className="message-card-header">
+            <h3 className="message-card-title">Quick Message</h3>
+            <p className="message-card-desc">
+              Send a message straight to my inbox — no email client required.
+            </p>
+          </div>
+          <ContactForm idPrefix="inline-contact" showToast={showToast} />
         </div>
       </div>
 
-      {/* CONTACT FORM MODAL */}
-      {isModalOpen && (
-        <div className="modal-overlay" onClick={onCloseModal}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <div>
-                <span className="section-number">DIRECT MESSAGE</span>
-                <h3 style={{ fontSize: '1.5rem' }}>Send a Message</h3>
+      {isModalOpen &&
+        createPortal(
+          <div
+            className="modal-overlay"
+            onClick={onCloseModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quick-message-modal-title"
+          >
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <div>
+                  <span className="section-eyebrow" style={{ marginBottom: '0.25rem' }}>
+                    Direct Message
+                  </span>
+                  <h3 id="quick-message-modal-title" style={{ fontSize: '1.4rem' }}>
+                    Send a Message
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  className="modal-close-btn"
+                  onClick={onCloseModal}
+                  aria-label="Close message dialog"
+                >
+                  <FiX aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                className="modal-close-btn"
-                onClick={onCloseModal}
-                aria-label="Close message modal"
-              >
-                &times;
-              </button>
+
+              <ContactForm
+                idPrefix="modal-contact"
+                onCancel={onCloseModal}
+                showToast={showToast}
+              />
             </div>
-
-            {submitted ? (
-              <div style={{ padding: '2rem 0', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
-                <h4>[ MESSAGE SENT ]</h4>
-                <p style={{ marginTop: '0.5rem' }}>Thank you! I will respond promptly.</p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit}>
-                <div className="form-group">
-                  <label className="form-label" htmlFor="name">Your Name</label>
-                  <input
-                    id="name"
-                    type="text"
-                    required
-                    className="form-input"
-                    value={formData.name}
-                    onChange={e => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Jane Doe"
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label" htmlFor="email">Email Address</label>
-                  <input
-                    id="email"
-                    type="email"
-                    required
-                    className="form-input"
-                    value={formData.email}
-                    onChange={e => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="jane@example.com"
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label" htmlFor="subject">Subject</label>
-                  <input
-                    id="subject"
-                    type="text"
-                    required
-                    className="form-input"
-                    value={formData.subject}
-                    onChange={e => setFormData({ ...formData, subject: e.target.value })}
-                    placeholder="Project Inquiry"
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label" htmlFor="message">Message</label>
-                  <textarea
-                    id="message"
-                    rows="4"
-                    required
-                    className="form-textarea"
-                    value={formData.message}
-                    onChange={e => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Write your message here..."
-                  ></textarea>
-                </div>
-
-                <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
-                  <button type="submit" className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}>
-                    SUBMIT MESSAGE &crarr;
-                  </button>
-                  <button type="button" className="btn-secondary" onClick={onCloseModal}>
-                    CANCEL
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

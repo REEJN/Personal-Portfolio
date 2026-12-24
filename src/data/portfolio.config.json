@@ -1,0 +1,268 @@
+{
+  "profile": {
+    "name": "Jenree Dandan",
+    "shortName": "JENREE",
+    "handle": "@REEJN",
+    "eyebrow": "COMPUTER ENGINEERING · FULL-STACK & EMBEDDED SYSTEMS",
+    "headline": "Jenree Dandan",
+    "role": "Full-Stack & Embedded Systems Engineer",
+    "bio": "Computer Engineering student building reliable full-stack web applications, edge AI pipelines, and autonomous hardware systems. Focused on clean architecture from React & TypeScript interfaces down to ESP32 firmware.",
+    "location": "Montalban, Rizal, PH",
+    "availability": "Open to Internships & Engineering Roles",
+    "email": "Dandan.jenreet@gmail.com",
+    "githubUrl": "https://github.com/REEJN",
+    "linkedinUrl": "https://linkedin.com/in/dandan-jenree-9a796a417",
+    "resumeFileName": "Jenree_Dandan_Resume.pdf",
+    "heroMetrics": [
+      {
+        "value": "3+",
+        "label": "Client Hardware Systems Delivered"
+      },
+      {
+        "value": "818",
+        "label": "TinyML Params Deployed on ESP32"
+      },
+      {
+        "value": "BS CpE",
+        "label": "Colegio De Montalban · 2028"
+      }
+    ]
+  },
+  "contact": {
+    "email": "Dandan.jenreet@gmail.com",
+    "provider": "formsubmit",
+    "formEndpoint": "https://formsubmit.co/ajax/Dandan.jenreet@gmail.com",
+    "responseSla": "Typically responds within 24 hours",
+    "availabilityNote": "Available for software engineering internships, full-stack web builds, and embedded/IoT collaborations."
+  },
+  "credentials": [
+    {
+      "id": "cpe-degree",
+      "title": "B.S. Computer Engineering",
+      "issuer": "Colegio De Montalban",
+      "year": "2028",
+      "badgeType": "EDUCATION",
+      "icon": "graduation",
+      "image": "",
+      "verifyUrl": ""
+    },
+    {
+      "id": "freelance-embedded",
+      "title": "Embedded Systems Delivery",
+      "issuer": "3+ Client Hardware Builds",
+      "year": "2025",
+      "badgeType": "EXPERIENCE",
+      "icon": "cpu",
+      "image": "",
+      "verifyUrl": ""
+    },
+    {
+      "id": "edge-ai-tinyml",
+      "title": "Edge AI & TinyML",
+      "issuer": "ESP32 · TFLite · OpenCV",
+      "year": "2026",
+      "badgeType": "SYSTEMS",
+      "icon": "brain",
+      "image": "",
+      "verifyUrl": "https://github.com/REEJN/SAGIP-X-BANTAY-SUNOG-"
+    },
+    {
+      "id": "fullstack-ts",
+      "title": "Full-Stack TypeScript",
+      "issuer": "React · Next.js · Node · Supabase",
+      "year": "2026",
+      "badgeType": "WEB STACK",
+      "icon": "code",
+      "image": "",
+      "verifyUrl": "https://github.com/REEJN"
+    },
+    {
+      "id": "digital-twin",
+      "title": "3D WebGL Digital Twin",
+      "issuer": "Three.js · SIL Simulation",
+      "year": "2026",
+      "badgeType": "SIMULATION",
+      "icon": "cube",
+      "image": "",
+      "verifyUrl": "https://github.com/REEJN/SAGIP-X-BANTAY-SUNOG-"
+    },
+    {
+      "id": "github-builder",
+      "title": "Open-Source Engineering",
+      "issuer": "GitHub @REEJN",
+      "year": "ACTIVE",
+      "badgeType": "VERIFIED",
+      "icon": "github",
+      "image": "",
+      "verifyUrl": "https://github.com/REEJN"
+    }
+  ],
+  "featuredProjects": [
+    {
+      "id": "sagip-x",
+      "title": "SAGIP-X — Autonomous Firefighting Robot",
+      "tagline": "Offline dual-tier Raspberry Pi 3B + ESP32 autonomous indoor fire-response robot with TinyML navigation, 2D ultrasonic SLAM, and a Three.js 3D Digital Twin.",
+      "category": "Robotics · Edge AI · WebGL Simulation",
+      "year": "2026",
+      "role": "Lead Systems & Firmware Engineer",
+      "status": "FLAGSHIP",
+      "image": "/projects/sagip-x.png",
+      "imageAlt": "SAGIP-X autonomous indoor firefighting robot with ultrasonic sensors and 3D spatial SLAM grid",
+      "difficulty": {
+        "level": 3,
+        "max": 3,
+        "label": "Advanced Systems"
+      },
+      "summary": "100% offline dual-controller robotics platform pairing Raspberry Pi fire vision (OpenCV + quantized TFLite INT8) over 115200-baud UART with real-time ESP32-WROOM-32 FreeRTOS motor control, an 818-parameter TinyML navigation policy, and a WebSocket Software-in-the-Loop 3D simulator.",
+      "metrics": [
+        {
+          "value": "818",
+          "label": "TinyML Params (<3.2 KB RAM)"
+        },
+        {
+          "value": "87.1k",
+          "label": "Synthetic Training Samples"
+        },
+        {
+          "value": "27/27",
+          "label": "Unit Tests Passing"
+        },
+        {
+          "value": "100%",
+          "label": "Offline Autonomous Ops"
+        }
+      ],
+      "challenge": "Indoor fire zones offer zero reliable cloud connectivity and feature cramped rooms and dead-ends where slow latency or single-sensor false positives make suppression unsafe.",
+      "solution": "Enforced strict two-tier hardware isolation: the Raspberry Pi runs 5-frame confirmed vision detection while the ESP32 owns safety-critical actuation, Bresenham line-of-sight 2D SLAM, neural motor PWM inference, and dual-confirmed optical IR + vision solenoid suppression.",
+      "highlights": [
+        "818-parameter MLP (7→32→16→2) exported identically to C++ headers, PlatformIO, PyTorch TorchScript, and WebGL JS with <1e-4 max numerical error.",
+        "45×45 2D ultrasonic occupancy grid (<2.5 KB RAM) featuring hierarchical frontier classification, 180° dead-end backtracking, and ≥0.28 m obstacle clearance inflation.",
+        "Interactive Three.js 3D Digital Twin supporting Arena, Multi-Room, Maze, and editable Sandbox layouts via WebSocket SIL bridge plus NVIDIA Isaac Sim URDF.",
+        "Electrical safety design: TB6612FNG 20 kHz PWM motor drive, IRLZ44N logic-level MOSFET extinguisher solenoid, and 1 kΩ/2 kΩ ECHO voltage dividers."
+      ],
+      "techStack": [
+        "Python",
+        "C++ (ESP32)",
+        "PyTorch",
+        "TensorFlow Lite",
+        "OpenCV",
+        "Three.js",
+        "FreeRTOS",
+        "PlatformIO",
+        "WebSockets",
+        "URDF"
+      ],
+      "links": {
+        "github": "https://github.com/REEJN/SAGIP-X-BANTAY-SUNOG-",
+        "demo": "",
+        "readme": "https://github.com/REEJN/SAGIP-X-BANTAY-SUNOG-#readme"
+      }
+    }
+  ],
+  "experience": [
+    {
+      "period": "2025",
+      "role": "Freelance Embedded Systems Developer",
+      "company": "Client Projects & Hardware Systems",
+      "badge": "CLIENT WORK",
+      "tags": [
+        "ESP32",
+        "ESP8266",
+        "Arduino",
+        "C++",
+        "Sensor Integration",
+        "Hardware Debugging"
+      ],
+      "bullets": [
+        "Engineered and delivered three custom microcontroller-based hardware systems for external clients from schematic wiring through firmware deployment.",
+        "Programmed ESP32, ESP8266, and Arduino solutions integrating ultrasonic, acoustic, optical, and environmental sensors.",
+        "Performed bench testing, signal conditioning, power/logic verification, and iterative debugging against real-world client requirements."
+      ]
+    },
+    {
+      "period": "2024 – Expected 2028",
+      "role": "B.S. Computer Engineering",
+      "company": "Colegio De Montalban, Rizal",
+      "badge": "EDUCATION",
+      "tags": [
+        "Computer Architecture",
+        "Embedded Systems",
+        "Software Engineering",
+        "AI & Robotics"
+      ],
+      "bullets": [
+        "Focusing on full-stack web architecture, embedded firmware design, applied machine learning, and autonomous robotics.",
+        "Leading end-to-end engineering prototypes combining real-time microcontrollers, Python computer vision, and modern browser-based simulation."
+      ]
+    }
+  ],
+  "skillCategories": [
+    {
+      "id": "FRONTEND",
+      "title": "Frontend & UI Engineering",
+      "skills": [
+        { "name": "React 19", "icon": "react" },
+        { "name": "Next.js", "icon": "nextjs" },
+        { "name": "TypeScript", "icon": "typescript" },
+        { "name": "JavaScript (ESNext)", "icon": "javascript" },
+        { "name": "Vite", "icon": "vite" },
+        { "name": "HTML5 & CSS3", "icon": "html5" },
+        { "name": "Tailwind CSS", "icon": "tailwindcss" },
+        { "name": "Three.js / WebGL", "icon": "threejs" },
+        { "name": "Remotion", "icon": "video" }
+      ]
+    },
+    {
+      "id": "BACKEND",
+      "title": "Backend & Data",
+      "skills": [
+        { "name": "Node.js", "icon": "nodejs" },
+        { "name": "Express.js", "icon": "express" },
+        { "name": "REST APIs", "icon": "server" },
+        { "name": "Zod Validation", "icon": "zod" },
+        { "name": "MongoDB", "icon": "mongodb" },
+        { "name": "Supabase", "icon": "supabase" },
+        { "name": "WebSockets", "icon": "layers" },
+        { "name": "PDFKit", "icon": "pdf" }
+      ]
+    },
+    {
+      "id": "AI",
+      "title": "AI, Vision & Simulation",
+      "skills": [
+        { "name": "Python", "icon": "python" },
+        { "name": "PyTorch", "icon": "pytorch" },
+        { "name": "TensorFlow Lite", "icon": "tensorflow" },
+        { "name": "TinyML", "icon": "brain" },
+        { "name": "OpenCV", "icon": "opencv" },
+        { "name": "Gemini API", "icon": "gemini" },
+        { "name": "Digital Twin / URDF", "icon": "cube" }
+      ]
+    },
+    {
+      "id": "EMBEDDED",
+      "title": "Embedded & Hardware",
+      "skills": [
+        { "name": "C / C++", "icon": "cplusplus" },
+        { "name": "ESP32 / ESP8266", "icon": "espressif" },
+        { "name": "Raspberry Pi", "icon": "raspberrypi" },
+        { "name": "FreeRTOS", "icon": "cpu" },
+        { "name": "Arduino", "icon": "arduino" },
+        { "name": "PlatformIO", "icon": "platformio" },
+        { "name": "UART & Sensor Fusion", "icon": "microchip" }
+      ]
+    },
+    {
+      "id": "TOOLS",
+      "title": "Workflow & Tooling",
+      "skills": [
+        { "name": "Git & GitHub", "icon": "git" },
+        { "name": "Linux & SSH Deploy", "icon": "linux" },
+        { "name": "Vercel", "icon": "vercel" },
+        { "name": "VS Code", "icon": "vscode" },
+        { "name": "Postman", "icon": "postman" },
+        { "name": "Figma", "icon": "figma" }
+      ]
+    }
+  ]
+}

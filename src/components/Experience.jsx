@@ -1,59 +1,55 @@
 import React from 'react';
-
-const EXPERIENCE_DATA = [
-  {
-    period: '2025 (1 YEAR)',
-    role: 'Freelance Embedded Systems Developer',
-    company: 'Client Projects & Hardware Systems',
-    tags: ['Arduino', 'ESP32', 'ESP8266', 'Microcontrollers', 'Sensors', 'System Debugging'],
-    bullets: [
-      'Completed three client projects involving custom microcontroller-based systems.',
-      'Developed and programmed embedded solutions using Arduino and ESP32 / ESP8266.',
-      'Integrated sensors and electronic components, performing testing, debugging, and system optimization based on client requirements.',
-      'Delivered reliable hardware-software integration and custom problem-solving solutions for external clients.'
-    ]
-  }
-];
+import { useReveal } from '../hooks/useReveal';
+import config from '../data/portfolio.config.json';
 
 export default function Experience() {
+  const items = Array.isArray(config.experience) ? config.experience : [];
+  const [sectionRef, isVisible] = useReveal();
+
   return (
-    <section id="experience" className="section">
+    <section
+      id="experience"
+      ref={sectionRef}
+      className={`section reveal ${isVisible ? 'is-visible' : ''}`}
+    >
       <div className="section-header">
         <div>
-          <span className="section-number">/ 02 — CAREER &amp; PROJECTS</span>
-          <h2 className="section-title">Work Experience</h2>
+          <span className="section-eyebrow">/ 02 — Background &amp; Delivery</span>
+          <h2 className="section-title">Experience &amp; Education</h2>
         </div>
       </div>
 
       <div className="experience-list">
-        {EXPERIENCE_DATA.map((exp, index) => (
-          <div key={index} className="experience-item">
-            <div>
-              <div className="experience-period">{exp.period}</div>
-              <span className="status-badge" style={{ marginTop: '0.75rem', fontSize: '0.7rem' }}>
-                CLIENT CERTIFIED
-              </span>
+        {items.map((exp, index) => (
+          <article key={`${exp.role}-${index}`} className="experience-item">
+            <div className="experience-aside">
+              <span className="experience-period">{exp.period}</span>
+              {exp.badge && <span className="experience-badge">{exp.badge}</span>}
             </div>
 
             <div>
               <h3 className="experience-role">{exp.role}</h3>
-              <div className="experience-company">@ {exp.company}</div>
+              <div className="experience-company">{exp.company}</div>
 
-              <ul className="experience-bullets">
-                {exp.bullets.map((bullet, bIndex) => (
-                  <li key={bIndex}>{bullet}</li>
-                ))}
-              </ul>
+              {Array.isArray(exp.bullets) && exp.bullets.length > 0 && (
+                <ul className="experience-bullets">
+                  {exp.bullets.map((bullet) => (
+                    <li key={bullet}>{bullet}</li>
+                  ))}
+                </ul>
+              )}
 
-              <div className="project-tags" style={{ marginTop: '1.25rem', gap: '0.75rem' }}>
-                {exp.tags.map(tag => (
-                  <span key={tag} style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', fontWeight: '700', color: 'var(--fg)' }}>
-                    #{tag}
-                  </span>
-                ))}
-              </div>
+              {Array.isArray(exp.tags) && exp.tags.length > 0 && (
+                <div className="tag-list">
+                  {exp.tags.map((tag) => (
+                    <span key={tag} className="tag-chip">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </section>
