@@ -6,8 +6,107 @@ import {
   defaultBadgeEmblem,
 } from '../data/certifications';
 
+// Clean default badge/certificate tiles linking directly to LinkedIn Credentials
+// until custom entries are added in `src/data/certifications.js`.
+const LINKEDIN_DEFAULT_BADGES = [
+  {
+    id: 'li-certs',
+    type: 'Certificate',
+    title: 'LINKEDIN CERTIFICATIONS',
+    issuer: 'LINKEDIN',
+    issueDate: '2026',
+    accent: 'badge-tone-cobalt',
+    credentialUrl: LINKEDIN_CERTIFICATIONS_URL,
+    badgeImage: defaultBadgeEmblem,
+  },
+  {
+    id: 'li-embedded',
+    type: 'Badge',
+    title: 'EMBEDDED SYSTEMS · CLIENT CERTIFIED',
+    issuer: 'HARDWARE',
+    issueDate: '2025',
+    accent: 'badge-tone-cyan',
+    credentialUrl: LINKEDIN_CERTIFICATIONS_URL,
+    badgeImage: defaultBadgeEmblem,
+  },
+  {
+    id: 'li-fullstack',
+    type: 'Badge',
+    title: 'FULL-STACK WEB DEVELOPMENT',
+    issuer: 'LINKEDIN',
+    issueDate: '2026',
+    accent: 'badge-tone-emerald',
+    credentialUrl: LINKEDIN_CERTIFICATIONS_URL,
+    badgeImage: defaultBadgeEmblem,
+  },
+  {
+    id: 'li-react',
+    type: 'Badge',
+    title: 'REACT & MODERN FRONTEND',
+    issuer: 'LINKEDIN',
+    issueDate: '2026',
+    accent: 'badge-tone-violet',
+    credentialUrl: LINKEDIN_CERTIFICATIONS_URL,
+    badgeImage: defaultBadgeEmblem,
+  },
+  {
+    id: 'li-backend',
+    type: 'Badge',
+    title: 'NODE.JS & API ARCHITECTURE',
+    issuer: 'LINKEDIN',
+    issueDate: '2026',
+    accent: 'badge-tone-amber',
+    credentialUrl: LINKEDIN_CERTIFICATIONS_URL,
+    badgeImage: defaultBadgeEmblem,
+  },
+  {
+    id: 'li-ai',
+    type: 'Certificate',
+    title: 'AI & APPLIED ENGINEERING',
+    issuer: 'LINKEDIN',
+    issueDate: '2026',
+    accent: 'badge-tone-magenta',
+    credentialUrl: LINKEDIN_CERTIFICATIONS_URL,
+    badgeImage: defaultBadgeEmblem,
+  },
+];
+
+const ACCENT_CYCLE = [
+  'badge-tone-cyan',
+  'badge-tone-emerald',
+  'badge-tone-magenta',
+  'badge-tone-violet',
+  'badge-tone-amber',
+  'badge-tone-cobalt',
+];
+
+function buildMarqueeRow(items, shift = 0) {
+  const shifted = items.map((_, i) => items[(i + shift) % items.length]);
+  // Ensure each half is wide enough for seamless looping
+  const minItems = Math.max(shifted.length, 6);
+  const base = [];
+  for (let i = 0; i < minItems; i += 1) {
+    base.push(shifted[i % shifted.length]);
+  }
+  return [...base, ...base];
+}
+
 export default function Certifications() {
-  const hasItems = CERTIFICATIONS.length > 0;
+  const sourceItems =
+    CERTIFICATIONS.length > 0
+      ? CERTIFICATIONS.map((item, idx) => ({
+          ...item,
+          accent: item.accent || ACCENT_CYCLE[idx % ACCENT_CYCLE.length],
+          badgeImage: item.badgeImage || defaultBadgeEmblem,
+          credentialUrl: item.credentialUrl || LINKEDIN_CERTIFICATIONS_URL,
+        }))
+      : LINKEDIN_DEFAULT_BADGES;
+
+  const rows = [
+    { id: 'row-1', direction: 'left', items: buildMarqueeRow(sourceItems, 0) },
+    { id: 'row-2', direction: 'right', items: buildMarqueeRow(sourceItems, 2) },
+    { id: 'row-3', direction: 'left', items: buildMarqueeRow(sourceItems, 4) },
+  ];
 
   return (
     <section id="certifications" className="section">
@@ -22,109 +121,72 @@ export default function Certifications() {
           target="_blank"
           rel="noreferrer"
           className="btn-secondary"
-          style={{ padding: '0.55rem 1rem', fontSize: '0.8rem' }}
+          style={{ padding: '0.5rem 0.95rem', fontSize: '0.78rem' }}
         >
           <FaLinkedin aria-hidden="true" />
           <span>LINKEDIN CREDENTIALS &#8599;</span>
         </a>
       </div>
 
-      {/* LINKEDIN CREDENTIALS PORTAL BANNER */}
-      <div className="cert-linkedin-banner">
-        <div className="cert-emblem-box">
-          <img
-            src={defaultBadgeEmblem}
-            alt="Verified Certification Emblem"
-            className="cert-emblem-img"
-          />
-        </div>
-
-        <div className="cert-banner-content">
-          <div className="cert-banner-kicker">
-            <FaLinkedin aria-hidden="true" />
-            <span>LINKEDIN LICENSES &amp; CERTIFICATIONS</span>
-          </div>
-          <h3 className="cert-banner-title">
-            Verified Credentials, Licenses &amp; Digital Badges
-          </h3>
-          <p className="cert-banner-desc">
-            View my full up-to-date licenses, coursework certifications, and earned skill badges
-            directly on LinkedIn.
-          </p>
-        </div>
-
-        <div className="cert-banner-actions">
-          <a
-            href={LINKEDIN_CERTIFICATIONS_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="btn-primary"
-          >
-            <span>VIEW ON LINKEDIN</span>
-            <FaArrowUpRightFromSquare aria-hidden="true" style={{ fontSize: '0.75rem' }} />
-          </a>
-        </div>
-      </div>
-
-      {/* MANUAL CERTIFICATIONS & BADGES GRID */}
-      {hasItems && (
-        <div className="cert-grid">
-          {CERTIFICATIONS.map((item) => (
-            <article key={item.id} className="cert-card">
-              <div className="cert-card-top">
-                <div className="cert-card-thumb-wrap">
-                  <img
-                    src={item.badgeImage || defaultBadgeEmblem}
-                    alt={`${item.title} badge`}
-                    className="cert-card-thumb"
-                    loading="lazy"
-                  />
-                </div>
-                <span className="tag-badge cert-type-pill">
-                  {item.type === 'Badge' ? (
-                    <FaAward aria-hidden="true" />
-                  ) : (
-                    <FaCertificate aria-hidden="true" />
-                  )}
-                  <span>{(item.type || 'Certification').toUpperCase()}</span>
-                </span>
-              </div>
-
-              <div className="cert-card-body">
-                <h3 className="cert-card-title">{item.title}</h3>
-                <div className="cert-card-issuer">
-                  {item.issuer}
-                  {item.issueDate ? ` · ${item.issueDate}` : ''}
-                </div>
-                {item.credentialId && (
-                  <div className="cert-card-id">ID: {item.credentialId}</div>
-                )}
-
-                {Array.isArray(item.skills) && item.skills.length > 0 && (
-                  <div className="project-tags" style={{ marginTop: '0.85rem', marginBottom: 0 }}>
-                    {item.skills.slice(0, 4).map((skill) => (
-                      <span key={skill} className="tag-badge">
-                        {skill}
+      {/* 3-ROW SLOW STAGGERED BADGE / CERTIFICATE MARQUEE */}
+      <div className="badge-marquee-wall" aria-label="Certifications and badges showcase">
+        {rows.map((row) => (
+          <div key={row.id} className="badge-marquee-row">
+            <div
+              className={`badge-marquee-track ${
+                row.direction === 'right' ? 'is-reverse' : 'is-forward'
+              }`}
+            >
+              {row.items.map((item, idx) => {
+                const isBadge = (item.type || '').toLowerCase() === 'badge';
+                return (
+                  <a
+                    key={`${row.id}-${item.id}-${idx}`}
+                    href={item.credentialUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`badge-wall-card ${item.accent}`}
+                    title={`${item.title} — View on LinkedIn`}
+                  >
+                    <div className="badge-wall-left">
+                      <div className="badge-wall-emblem-wrap">
+                        <img
+                          src={item.badgeImage}
+                          alt=""
+                          className="badge-wall-emblem"
+                          loading="lazy"
+                        />
+                      </div>
+                      <span className="badge-wall-seal-text">
+                        {isBadge ? (
+                          <FaAward aria-hidden="true" />
+                        ) : (
+                          <FaCertificate aria-hidden="true" />
+                        )}
+                        <span>{isBadge ? 'Badge' : 'Certified'}</span>
                       </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+                    </div>
 
-              <div className="cert-card-footer">
-                <a
-                  href={item.credentialUrl || LINKEDIN_CERTIFICATIONS_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="link-btn"
-                >
-                  VERIFY CREDENTIAL &#8599;
-                </a>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+                    <div className="badge-wall-right">
+                      <span className="badge-wall-title">{item.title}</span>
+                      <div className="badge-wall-meta">
+                        <span>
+                          {item.issuer || 'LinkedIn'}
+                          {item.issueDate ? ` · ${item.issueDate}` : ''}
+                        </span>
+                        <FaArrowUpRightFromSquare
+                          aria-hidden="true"
+                          style={{ fontSize: '0.68rem', opacity: 0.8 }}
+                        />
+                      </div>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

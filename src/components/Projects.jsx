@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { FaBolt, FaChevronLeft, FaChevronRight, FaPause, FaPlay, FaStar } from 'react-icons/fa6';
 import { PROJECT_COVERS, resolveProjectVisuals } from '../data/projectsMeta';
 
 const DEFAULT_USERNAME = 'REEJN';
 const MAX_REPOS = 10;
-const AUTO_ADVANCE_MS = 5500;
+const AUTO_ADVANCE_MS = 7000; // Slow, calm auto-advance
 
 const FALLBACK_PROJECTS = [
   {
@@ -14,7 +14,7 @@ const FALLBACK_PROJECTS = [
     category: 'Python',
     year: '2026',
     description:
-      'Autonomous indoor firefighting robot pairing Raspberry Pi computer vision, ESP32 actuation, TinyML, and a Three.js digital twin.',
+      'Autonomous indoor firefighting robot with Raspberry Pi vision, ESP32 actuation, and Three.js digital twin.',
     longDescription:
       'Dual-tier autonomous indoor firefighting robotic system integrating Raspberry Pi vision, ESP32 real-time actuation, TinyML fire detection, and an interactive Three.js SLAM digital twin.',
     image: PROJECT_COVERS.embedded,
@@ -34,7 +34,7 @@ const FALLBACK_PROJECTS = [
     category: 'TypeScript',
     year: '2026',
     description:
-      'Multi-agent pipeline generating 1080p SaaS product explainer videos with Remotion, neural voiceover, and synced timelines.',
+      'Multi-agent pipeline generating 1080p SaaS explainer videos with Remotion and neural narration.',
     longDescription:
       'Automated video production workflow built with Remotion, TypeScript, neural voiceover narration, and multi-agent scene orchestration.',
     image: PROJECT_COVERS.ai,
@@ -54,7 +54,7 @@ const FALLBACK_PROJECTS = [
     category: 'JavaScript',
     year: '2026',
     description:
-      'Interactive Windows Server 2012 R2 training simulator covering BIOS setup, Active Directory forests, OUs, and file sharing.',
+      'Interactive Windows Server 2012 R2 training simulator covering BIOS, Active Directory, and shares.',
     longDescription:
       'Browser-based Windows Server 2012 R2 mission simulator guiding learners through Ventoy boot, installation, Active Directory, and network shares.',
     image: PROJECT_COVERS.systems,
@@ -74,7 +74,7 @@ const FALLBACK_PROJECTS = [
     category: 'TypeScript',
     year: '2026',
     description:
-      'Notion-inspired full-stack workspace app for organizing notes, to-do lists, files, folders, and schedules.',
+      'Notion-inspired workspace app for organizing notes, to-do lists, files, folders, and schedules.',
     longDescription:
       'Personal productivity workspace combining rich notes, task lists, file storage, folder organization, and event scheduling in one dashboard.',
     image: PROJECT_COVERS.ledger,
@@ -94,7 +94,7 @@ const FALLBACK_PROJECTS = [
     category: 'JavaScript',
     year: '2026',
     description:
-      'Minimalist monochrome developer portfolio built with React 19, Vite, and live GitHub repository synchronization.',
+      'Minimalist monochrome portfolio built with React 19, Vite, and live GitHub repository sync.',
     longDescription:
       'High-contrast personal web portfolio featuring dynamic GitHub API repository synchronization, light/dark themes, and responsive layout grids.',
     image: PROJECT_COVERS.web,
@@ -114,7 +114,7 @@ const FALLBACK_PROJECTS = [
     category: 'TypeScript',
     year: '2026',
     description:
-      'Express.js & TypeScript backend that ingests study materials, validates AI reviewer output with Zod, and exports PDFs.',
+      'Express & TypeScript backend ingesting study files, validating AI output with Zod, and exporting PDFs.',
     longDescription:
       'Structured Express.js + TypeScript API pipeline handling document ingestion, normalization, Zod schema validation, and PDFKit study guide generation.',
     image: PROJECT_COVERS.ai,
@@ -134,7 +134,7 @@ const FALLBACK_PROJECTS = [
     category: 'Linux',
     year: '2026',
     description:
-      'Linux OS customization, shell automation scripts, and system environment configuration experiments.',
+      'Linux OS customization, shell automation scripts, and system environment configuration tools.',
     longDescription:
       'Collection of Ubuntu system configuration utilities, shell scripts, and environment tooling experiments.',
     image: PROJECT_COVERS.systems,
@@ -154,7 +154,7 @@ const FALLBACK_PROJECTS = [
     category: 'JavaScript',
     year: '2026',
     description:
-      'Structured 24-lesson web development learning track covering HTML, CSS, JavaScript, and browser fundamentals.',
+      '24-lesson web development learning track covering HTML, CSS, JavaScript, and browser fundamentals.',
     longDescription:
       '24-lesson, 12-week web development curriculum exploring HTML, CSS, JavaScript, and accessible front-end practices.',
     image: PROJECT_COVERS.web,
@@ -194,7 +194,7 @@ const FALLBACK_PROJECTS = [
     category: 'Embedded',
     year: '2026',
     description:
-      'Smart ESP32 embedded device that detects baby cries, automatically plays soothing lullabies, and alerts parents.',
+      'Smart ESP32 device that detects baby cries, plays soothing lullabies, and alerts parents.',
     longDescription:
       'ESP32 hardware project utilizing acoustic cry detection to trigger automated lullaby playback and parent alert notifications.',
     image: PROJECT_COVERS.embedded,
@@ -229,17 +229,22 @@ function DifficultyIcons({ level }) {
   );
 }
 
+// Shortest circular offset in range [-floor(n/2), +ceil(n/2)]
+function getCircularOffset(index, activeIndex, total) {
+  let diff = index - activeIndex;
+  const half = total / 2;
+  if (diff > half) diff -= total;
+  if (diff < -half) diff += total;
+  return diff;
+}
+
 export default function Projects({ showToast }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
-
-  const railRef = useRef(null);
-  const cardRefs = useRef([]);
 
   const handleCopyClone = (githubUrl, repoName) => {
     const cloneCmd = `git clone ${githubUrl}.git`;
@@ -249,19 +254,12 @@ export default function Projects({ showToast }) {
 
   const fetchGitHubRepos = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
       const response = await fetch(
         `https://api.github.com/users/${DEFAULT_USERNAME}/repos?sort=updated&per_page=100`
       );
 
       if (!response.ok) {
-        if (response.status === 404) {
-          throw new Error(`GitHub user "${DEFAULT_USERNAME}" not found.`);
-        }
-        if (response.status === 403) {
-          throw new Error('GitHub API rate limit reached. Showing featured repositories.');
-        }
         throw new Error(`GitHub API returned status ${response.status}`);
       }
 
@@ -270,7 +268,6 @@ export default function Projects({ showToast }) {
         throw new Error('Invalid response payload from GitHub');
       }
 
-      // Filter out profile README repo, sort by most stars first (descending), then latest update, limit 10
       const topRepos = data
         .filter((repo) => repo.name.toLowerCase() !== DEFAULT_USERNAME.toLowerCase())
         .sort((a, b) => {
@@ -314,9 +311,7 @@ export default function Projects({ showToast }) {
 
       setProjects(formattedRepos);
       setActiveIndex(0);
-    } catch (err) {
-      console.warn('GitHub API fetch notice:', err.message);
-      setError('Showing curated top 10 repositories (live GitHub sync unavailable).');
+    } catch {
       setProjects(FALLBACK_PROJECTS.slice(0, MAX_REPOS));
       setActiveIndex(0);
     } finally {
@@ -328,7 +323,6 @@ export default function Projects({ showToast }) {
     fetchGitHubRepos();
   }, [fetchGitHubRepos]);
 
-  // Automatic carousel progression
   const shouldPause = isPaused || isHovered || Boolean(selectedProject) || projects.length <= 1;
 
   useEffect(() => {
@@ -338,20 +332,6 @@ export default function Projects({ showToast }) {
     }, AUTO_ADVANCE_MS);
     return () => clearInterval(timer);
   }, [shouldPause, projects.length, activeIndex]);
-
-  // Smoothly keep the selected thumbnail card centered inside the horizontal selector rail
-  useEffect(() => {
-    const rail = railRef.current;
-    const activeCard = cardRefs.current[activeIndex];
-    if (!rail || !activeCard) return;
-
-    const targetLeft =
-      activeCard.offsetLeft - rail.clientWidth / 2 + activeCard.clientWidth / 2;
-    rail.scrollTo({
-      left: Math.max(0, targetLeft),
-      behavior: 'smooth',
-    });
-  }, [activeIndex]);
 
   const handlePrev = () => {
     if (projects.length === 0) return;
@@ -363,56 +343,36 @@ export default function Projects({ showToast }) {
     setActiveIndex((prev) => (prev + 1) % projects.length);
   };
 
-  const activeProject = projects[activeIndex] || projects[0];
-
   return (
     <section id="projects" className="section">
-      <div className="section-header">
-        <div>
-          <span className="section-number">/ 01 — TOP {MAX_REPOS} BY STARS</span>
-          <h2 className="section-title">Featured Projects</h2>
+      <div className="swipe-section-head">
+        <div className="swipe-kicker-row">
+          <span className="swipe-kicker-line" aria-hidden="true" />
+          <span className="section-number" style={{ marginBottom: 0 }}>
+            / 01 — TOP {MAX_REPOS} BY STARS
+          </span>
+          <span className="swipe-kicker-line" aria-hidden="true" />
         </div>
-
-        <div className="carousel-header-controls">
+        <h2 className="swipe-section-title">Featured Projects</h2>
+        <div className="swipe-subbar">
           <a
             href={`https://github.com/${DEFAULT_USERNAME}?tab=repositories`}
             target="_blank"
             rel="noreferrer"
             className="tag-badge carousel-repo-pill"
           >
-            @{DEFAULT_USERNAME} · TOP {projects.length || MAX_REPOS} &#8599;
+            @{DEFAULT_USERNAME} · {projects.length || MAX_REPOS} REPOS &#8599;
           </a>
-
           {projects.length > 1 && (
-            <div className="carousel-nav-group" role="group" aria-label="Carousel controls">
-              <button
-                type="button"
-                className="carousel-icon-btn"
-                onClick={handlePrev}
-                aria-label="Previous project"
-                title="Previous project"
-              >
-                <FaChevronLeft />
-              </button>
-              <button
-                type="button"
-                className="carousel-icon-btn"
-                onClick={() => setIsPaused((prev) => !prev)}
-                aria-label={isPaused ? 'Resume auto-play' : 'Pause auto-play'}
-                title={isPaused ? 'Resume auto-play' : 'Pause auto-play'}
-              >
-                {isPaused ? <FaPlay /> : <FaPause />}
-              </button>
-              <button
-                type="button"
-                className="carousel-icon-btn"
-                onClick={handleNext}
-                aria-label="Next project"
-                title="Next project"
-              >
-                <FaChevronRight />
-              </button>
-            </div>
+            <button
+              type="button"
+              className="tag-badge carousel-repo-pill"
+              onClick={() => setIsPaused((prev) => !prev)}
+              aria-label={isPaused ? 'Resume slow auto-scroll' : 'Pause slow auto-scroll'}
+            >
+              {isPaused ? <FaPlay style={{ fontSize: '0.6rem' }} /> : <FaPause style={{ fontSize: '0.6rem' }} />}
+              <span>{isPaused ? 'PAUSED' : 'AUTO'}</span>
+            </button>
           )}
         </div>
       </div>
@@ -423,136 +383,105 @@ export default function Projects({ showToast }) {
           <p>[ LOADING TOP {MAX_REPOS} REPOSITORIES FROM GITHUB ... ]</p>
         </div>
       ) : (
-        <>
-          {error && (
-            <div className="carousel-notice">
-              <span>{error}</span>
-              <button type="button" onClick={fetchGitHubRepos} className="link-btn" style={{ fontSize: '0.75rem' }}>
-                RETRY &#8635;
-              </button>
-            </div>
-          )}
+        <div
+          className="swipe-carousel-viewport"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+        >
+          {/* Ambient soft spotlight behind center card */}
+          <div className="swipe-center-glow" aria-hidden="true" />
 
-          {activeProject && (
-            <div
-              className="hero-carousel-shell"
-              onMouseEnter={() => setIsHovered(true)}
-              onMouseLeave={() => setIsHovered(false)}
-            >
-              {/* MAIN HERO STAGE CARD */}
-              <article key={activeProject.id} className="hero-carousel-stage">
-                <div className="hero-carousel-media">
+          <div className="swipe-carousel-track" role="region" aria-label="Featured projects carousel">
+            {projects.map((project, idx) => {
+              const offset = getCircularOffset(idx, activeIndex, projects.length);
+              const absOffset = Math.abs(offset);
+              const isCenter = offset === 0;
+              const isVisible = absOffset <= 2;
+
+              return (
+                <article
+                  key={project.id}
+                  className={`swipe-card ${isCenter ? 'is-center' : ''} ${!isVisible ? 'is-hidden' : ''}`}
+                  style={{
+                    transform: `translate3d(calc(${offset} * var(--swipe-step)), 0, 0) scale(${
+                      isCenter ? 1.05 : absOffset === 1 ? 0.94 : 0.86
+                    })`,
+                    zIndex: 10 - absOffset,
+                    opacity: !isVisible ? 0 : isCenter ? 1 : absOffset === 1 ? 0.86 : 0.62,
+                    pointerEvents: isVisible ? 'auto' : 'none',
+                  }}
+                  onClick={() => {
+                    if (isCenter) {
+                      setSelectedProject(project);
+                    } else {
+                      setActiveIndex(idx);
+                    }
+                  }}
+                >
                   <img
-                    src={activeProject.image}
-                    alt={`${activeProject.title} preview`}
-                    className="hero-carousel-img"
+                    src={project.image}
+                    alt={`${project.title} preview`}
+                    className="swipe-card-bg"
                   />
-                  <div className="hero-carousel-counter">
-                    {String(activeIndex + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
-                  </div>
-                  <div className="hero-carousel-stars" title={`${activeProject.stars} stars on GitHub`}>
-                    <FaStar aria-hidden="true" />
-                    <span>{activeProject.stars}</span>
-                  </div>
-                </div>
+                  <div className="swipe-card-scrim" aria-hidden="true" />
 
-                <div className="hero-carousel-body">
-                  <div className="hero-carousel-meta">
-                    <span className="hero-carousel-lang">
-                      {activeProject.category} · {activeProject.year}
+                  <div className="swipe-card-top">
+                    <span className="swipe-card-stars" title={`${project.stars} stars`}>
+                      <FaStar aria-hidden="true" />
+                      <span>{project.stars}</span>
                     </span>
-                    <DifficultyIcons level={activeProject.difficulty} />
+                    <DifficultyIcons level={project.difficulty} />
                   </div>
 
-                  <h3 className="hero-carousel-title">{activeProject.title}</h3>
-                  <p className="hero-carousel-desc">{activeProject.description}</p>
-
-                  <div className="hero-carousel-actions">
-                    <a
-                      href={activeProject.githubUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-primary"
-                    >
-                      GITHUB &#8599;
-                    </a>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => setSelectedProject(activeProject)}
-                    >
-                      DETAILS &rarr;
-                    </button>
-                    {activeProject.homepage && (
-                      <a
-                        href={activeProject.homepage}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="link-btn"
-                        style={{ marginLeft: 'auto' }}
-                      >
-                        LIVE &#8599;
-                      </a>
-                    )}
+                  <div className="swipe-card-bottom">
+                    <span className="swipe-card-cat">{project.category}</span>
+                    <h3 className="swipe-card-title">{project.title}</h3>
+                    <p className="swipe-card-desc">{project.description}</p>
+                    <span className="swipe-card-accent-bar" aria-hidden="true" />
                   </div>
-                </div>
+                </article>
+              );
+            })}
+          </div>
 
-                {/* AUTO-ADVANCE PROGRESS LINE */}
-                {!shouldPause && (
-                  <div
-                    key={`prog-${activeIndex}`}
-                    className="hero-carousel-progress"
-                    style={{ animationDuration: `${AUTO_ADVANCE_MS}ms` }}
-                    aria-hidden="true"
-                  />
-                )}
-              </article>
-
-              {/* HERO SELECTION RAIL (MAX 10 MINI CARDS) */}
-              <div
-                ref={railRef}
-                className="hero-selection-rail"
-                role="tablist"
-                aria-label="Select featured project"
+          {projects.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="swipe-arrow-btn swipe-arrow-prev"
+                onClick={handlePrev}
+                aria-label="Previous project"
+                title="Previous project"
               >
-                {projects.map((project, idx) => {
-                  const isActive = idx === activeIndex;
-                  return (
-                    <button
-                      key={project.id}
-                      ref={(el) => {
-                        cardRefs.current[idx] = el;
-                      }}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      className={`hero-select-card ${isActive ? 'is-active' : ''}`}
-                      onClick={() => setActiveIndex(idx)}
-                    >
-                      <div className="hero-select-thumb-wrap">
-                        <img
-                          src={project.image}
-                          alt=""
-                          className="hero-select-thumb"
-                          loading="lazy"
-                        />
-                        <span className="hero-select-index">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                      </div>
-                      <div className="hero-select-info">
-                        <span className="hero-select-title">{project.title}</span>
-                        <div className="hero-select-bottom">
-                          <DifficultyIcons level={project.difficulty} />
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+                <FaChevronLeft />
+              </button>
+              <button
+                type="button"
+                className="swipe-arrow-btn swipe-arrow-next"
+                onClick={handleNext}
+                aria-label="Next project"
+                title="Next project"
+              >
+                <FaChevronRight />
+              </button>
+            </>
           )}
-        </>
+
+          {/* Subtle progress dots */}
+          <div className="swipe-dots-row" role="tablist" aria-label="Project slides">
+            {projects.map((project, idx) => (
+              <button
+                key={project.id}
+                type="button"
+                role="tab"
+                aria-selected={idx === activeIndex}
+                aria-label={`Select ${project.title}`}
+                className={`swipe-dot ${idx === activeIndex ? 'is-active' : ''}`}
+                onClick={() => setActiveIndex(idx)}
+              />
+            ))}
+          </div>
+        </div>
       )}
 
       {/* PROJECT DETAIL MODAL */}
