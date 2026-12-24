@@ -552,6 +552,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0%,
@@ -572,6 +576,15 @@
   );
 }
 
+.swipe-carousel-track.is-dragging {
+  cursor: grabbing;
+}
+
+.swipe-carousel-track.is-dragging .swipe-card {
+  transition: none;
+  cursor: grabbing;
+}
+
 .swipe-card {
   position: absolute;
   width: var(--swipe-card-w);
@@ -579,7 +592,7 @@
   border: 1px solid var(--border-light);
   background-color: #09090b;
   overflow: hidden;
-  cursor: pointer;
+  cursor: inherit;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -639,6 +652,38 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.4rem;
+}
+
+.swipe-card-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.swipe-card-expand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 0.68rem;
+  background-color: rgba(9, 9, 11, 0.78);
+  border: 1px solid rgba(248, 250, 252, 0.35);
+  color: #f8fafc;
+  opacity: 0.88;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.swipe-card.is-center {
+  cursor: pointer;
+}
+
+.swipe-card.is-center:hover .swipe-card-expand-badge {
+  opacity: 1;
+  transform: scale(1.08);
+  background-color: #ffffff;
+  color: #09090b;
 }
 
 .swipe-card-stars {
@@ -735,39 +780,6 @@
   background-color: #ffffff;
 }
 
-.swipe-arrow-btn {
-  position: absolute;
-  top: 46%;
-  transform: translateY(-50%);
-  z-index: 25;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background-color: var(--fg);
-  color: var(--bg);
-  border: 1px solid var(--fg);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.85rem;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-}
-
-.swipe-arrow-btn:hover {
-  transform: translateY(-50%) scale(1.08);
-  background-color: var(--bg);
-  color: var(--fg);
-}
-
-.swipe-arrow-prev {
-  left: 0.5rem;
-}
-
-.swipe-arrow-next {
-  right: 0.5rem;
-}
-
 .swipe-dots-row {
   display: flex;
   justify-content: center;
@@ -789,11 +801,50 @@
   background-color: var(--fg);
 }
 
+/* FLOATING EXPANDED PROJECT CARD */
+.floating-card-overlay {
+  backdrop-filter: blur(6px);
+  animation: floatingOverlayFade 0.22s ease-out;
+}
+
+.floating-card-expanded {
+  max-width: 620px;
+  padding: 1.6rem 1.85rem;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 8px 8px 0px var(--fg);
+  animation: floatingCardExpand 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.floating-card-expanded .modal-header {
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+}
+
+@keyframes floatingOverlayFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes floatingCardExpand {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 /* MODAL PREVIEW IMAGE & STATS */
 .modal-preview-frame {
   border: 1px solid var(--fg);
-  margin-bottom: 1.25rem;
-  aspect-ratio: 16 / 9;
+  margin-bottom: 1rem;
+  aspect-ratio: 16 / 8;
+  max-height: 205px;
   overflow: hidden;
   background-color: #09090b;
 }
@@ -807,20 +858,36 @@
 
 .modal-stats-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
-  margin-bottom: 1.5rem;
-  padding: 0.9rem 1rem;
+  margin-bottom: 1.15rem;
+  padding: 0.75rem 0.9rem;
   background-color: var(--surface);
   border: 1px solid var(--border-light);
   font-family: var(--font-mono);
   font-size: 0.85rem;
 }
 
+@media (max-width: 540px) {
+  .modal-stats-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .modal-stats-strip .difficulty-icons {
-  background-color: var(--fg);
-  border-color: var(--fg);
+  background-color: var(--bg);
+  border-color: var(--border-light);
   margin-top: 0.15rem;
+}
+
+.modal-stats-strip .difficulty-bolt.is-active {
+  color: var(--fg);
+  opacity: 1;
+}
+
+.modal-stats-strip .difficulty-bolt.is-dim {
+  color: var(--fg-muted);
+  opacity: 0.25;
 }
 
 .modal-stat-label {
@@ -1014,11 +1081,6 @@
     --swipe-card-w: 225px;
     --swipe-card-h: 315px;
     --swipe-step: 240px;
-  }
-
-  .swipe-arrow-btn {
-    width: 36px;
-    height: 36px;
   }
 
   .badge-wall-card {

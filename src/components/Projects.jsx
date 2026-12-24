@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { FaBolt, FaChevronLeft, FaChevronRight, FaPause, FaPlay, FaStar } from 'react-icons/fa6';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { FaBolt, FaStar, FaExpand } from 'react-icons/fa6';
 import { PROJECT_COVERS, resolveProjectVisuals } from '../data/projectsMeta';
 
 const DEFAULT_USERNAME = 'REEJN';
 const MAX_REPOS = 10;
 const AUTO_ADVANCE_MS = 7000; // Slow, calm auto-advance
+const INTERACTION_COOLDOWN_MS = 5000; // Wait 5s after drag/move before resuming auto
 
 const FALLBACK_PROJECTS = [
   {
@@ -242,9 +243,46 @@ export default function Projects({ showToast }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [cooldownPaused, setCooldownPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+
+  const dragRef = useRef({ active: false, startX: 0, latestDelta: 0, moved: false });
+  const suppressClickRef = useRef(false);
+  const cooldownTimerRef = useRef(null);
+
+  const triggerCooldown = useCallback(() => {
+    setCooldownPaused(true);
+    if (cooldownTimerRef.current) {
+      clearTimeout(cooldownTimerRef.current);
+    }
+    cooldownTimerRef.current = setTimeout(() => {
+      setCooldownPaused(false);
+      cooldownTimerRef.current = null;
+    }, INTERACTION_COOLDOWN_MS);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (cooldownTimerRef.current) {
+        clearTimeout(cooldownTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedProject) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setSelectedProject(null);
+        triggerCooldown();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedProject, triggerCooldown]);
 
   const handleCopyClone = (githubUrl, repoName) => {
     const cloneCmd = `git clone ${githubUrl}.git`;
@@ -323,7 +361,9 @@ export default function Projects({ showToast }) {
     fetchGitHubRepos();
   }, [fetchGitHubRepos]);
 
-  const shouldPause = isPaused || isHovered || Boolean(selectedProject) || projects.length <= 1;
+  // Auto-runs from the start; pauses during hover, drag, expanded card, or 5s post-interaction cooldown
+  const shouldPause =
+    cooldownPaused || isHovered || isDragging || Boolean(selectedProject) || projects.length <= 1;
 
   useEffect(() => {
     if (shouldPause) return undefined;
@@ -333,14 +373,81 @@ export default function Projects({ showToast }) {
     return () => clearInterval(timer);
   }, [shouldPause, projects.length, activeIndex]);
 
-  const handlePrev = () => {
-    if (projects.length === 0) return;
-    setActiveIndex((prev) => (prev - 1 + projects.length) % projects.length);
+  const handlePointerDown = (e) => {
+    if (projects.length <= 1) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      latestDelta: 0,
+      moved: false,
+    };
+    setIsDragging(true);
+    setDragOffset(0);
   };
 
-  const handleNext = () => {
-    if (projects.length === 0) return;
-    setActiveIndex((prev) => (prev + 1) % projects.length);
+  useEffect(() => {
+    if (!isDragging) return undefined;
+
+    const handleWindowMove = (e) => {
+      if (!dragRef.current.active) return;
+      const rawDelta = e.clientX - dragRef.current.startX;
+      if (Math.abs(rawDelta) > 12) {
+        dragRef.current.moved = true;
+      }
+      const clamped = Math.abs(rawDelta) > 4 ? Math.max(-340, Math.min(340, rawDelta)) : 0;
+      dragRef.current.latestDelta = clamped;
+      setDragOffset(clamped);
+    };
+
+    const handleWindowUp = () => {
+      if (!dragRef.current.active) return;
+      const delta = dragRef.current.latestDelta;
+      const didMove = dragRef.current.moved;
+
+      dragRef.current.active = false;
+      setIsDragging(false);
+      setDragOffset(0);
+
+      if (didMove) {
+        suppressClickRef.current = true;
+        triggerCooldown();
+        setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 80);
+      }
+
+      if (projects.length > 1 && Math.abs(delta) >= 40) {
+        const steps = Math.abs(delta) >= 210 ? 2 : 1;
+        if (delta < 0) {
+          setActiveIndex((prev) => (prev + steps) % projects.length);
+        } else {
+          setActiveIndex((prev) => (prev - steps + projects.length) % projects.length);
+        }
+        triggerCooldown();
+      }
+    };
+
+    window.addEventListener('pointermove', handleWindowMove);
+    window.addEventListener('pointerup', handleWindowUp);
+    window.addEventListener('pointercancel', handleWindowUp);
+
+    return () => {
+      window.removeEventListener('pointermove', handleWindowMove);
+      window.removeEventListener('pointerup', handleWindowUp);
+      window.removeEventListener('pointercancel', handleWindowUp);
+    };
+  }, [isDragging, projects.length, triggerCooldown]);
+
+  const handleSelectSlide = (idx) => {
+    setActiveIndex(idx);
+    triggerCooldown();
+  };
+
+  const handleCloseExpanded = () => {
+    setSelectedProject(null);
+    triggerCooldown();
   };
 
   return (
@@ -363,17 +470,6 @@ export default function Projects({ showToast }) {
           >
             @{DEFAULT_USERNAME} · {projects.length || MAX_REPOS} REPOS &#8599;
           </a>
-          {projects.length > 1 && (
-            <button
-              type="button"
-              className="tag-badge carousel-repo-pill"
-              onClick={() => setIsPaused((prev) => !prev)}
-              aria-label={isPaused ? 'Resume slow auto-scroll' : 'Pause slow auto-scroll'}
-            >
-              {isPaused ? <FaPlay style={{ fontSize: '0.6rem' }} /> : <FaPause style={{ fontSize: '0.6rem' }} />}
-              <span>{isPaused ? 'PAUSED' : 'AUTO'}</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -391,30 +487,56 @@ export default function Projects({ showToast }) {
           {/* Ambient soft spotlight behind center card */}
           <div className="swipe-center-glow" aria-hidden="true" />
 
-          <div className="swipe-carousel-track" role="region" aria-label="Featured projects carousel">
+          <div
+            className={`swipe-carousel-track ${isDragging ? 'is-dragging' : ''}`}
+            role="region"
+            aria-label="Featured projects carousel — drag left or right to browse"
+            onPointerDown={handlePointerDown}
+          >
             {projects.map((project, idx) => {
               const offset = getCircularOffset(idx, activeIndex, projects.length);
               const absOffset = Math.abs(offset);
               const isCenter = offset === 0;
-              const isVisible = absOffset <= 2;
+              const isVisible = absOffset <= 3;
 
               return (
                 <article
                   key={project.id}
+                  tabIndex={absOffset <= 2 ? 0 : -1}
                   className={`swipe-card ${isCenter ? 'is-center' : ''} ${!isVisible ? 'is-hidden' : ''}`}
                   style={{
-                    transform: `translate3d(calc(${offset} * var(--swipe-step)), 0, 0) scale(${
+                    transform: `translate3d(calc(${offset} * var(--swipe-step) + ${dragOffset}px), 0, 0) scale(${
                       isCenter ? 1.05 : absOffset === 1 ? 0.94 : 0.86
                     })`,
                     zIndex: 10 - absOffset,
-                    opacity: !isVisible ? 0 : isCenter ? 1 : absOffset === 1 ? 0.86 : 0.62,
-                    pointerEvents: isVisible ? 'auto' : 'none',
+                    opacity:
+                      absOffset > 2
+                        ? isDragging && absOffset === 3
+                          ? 0.42
+                          : 0
+                        : isCenter
+                          ? 1
+                          : absOffset === 1
+                            ? 0.86
+                            : 0.62,
+                    pointerEvents: absOffset <= 2 ? 'auto' : 'none',
                   }}
                   onClick={() => {
+                    if (suppressClickRef.current) return;
                     if (isCenter) {
                       setSelectedProject(project);
                     } else {
-                      setActiveIndex(idx);
+                      handleSelectSlide(idx);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      if (isCenter) {
+                        setSelectedProject(project);
+                      } else {
+                        handleSelectSlide(idx);
+                      }
                     }
                   }}
                 >
@@ -422,6 +544,7 @@ export default function Projects({ showToast }) {
                     src={project.image}
                     alt={`${project.title} preview`}
                     className="swipe-card-bg"
+                    draggable={false}
                   />
                   <div className="swipe-card-scrim" aria-hidden="true" />
 
@@ -430,7 +553,14 @@ export default function Projects({ showToast }) {
                       <FaStar aria-hidden="true" />
                       <span>{project.stars}</span>
                     </span>
-                    <DifficultyIcons level={project.difficulty} />
+                    <div className="swipe-card-top-right">
+                      <DifficultyIcons level={project.difficulty} />
+                      {isCenter && (
+                        <span className="swipe-card-expand-badge" aria-hidden="true" title="Click to expand">
+                          <FaExpand />
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="swipe-card-bottom">
@@ -444,29 +574,6 @@ export default function Projects({ showToast }) {
             })}
           </div>
 
-          {projects.length > 1 && (
-            <>
-              <button
-                type="button"
-                className="swipe-arrow-btn swipe-arrow-prev"
-                onClick={handlePrev}
-                aria-label="Previous project"
-                title="Previous project"
-              >
-                <FaChevronLeft />
-              </button>
-              <button
-                type="button"
-                className="swipe-arrow-btn swipe-arrow-next"
-                onClick={handleNext}
-                aria-label="Next project"
-                title="Next project"
-              >
-                <FaChevronRight />
-              </button>
-            </>
-          )}
-
           {/* Subtle progress dots */}
           <div className="swipe-dots-row" role="tablist" aria-label="Project slides">
             {projects.map((project, idx) => (
@@ -477,17 +584,23 @@ export default function Projects({ showToast }) {
                 aria-selected={idx === activeIndex}
                 aria-label={`Select ${project.title}`}
                 className={`swipe-dot ${idx === activeIndex ? 'is-active' : ''}`}
-                onClick={() => setActiveIndex(idx)}
+                onClick={() => handleSelectSlide(idx)}
               />
             ))}
           </div>
         </div>
       )}
 
-      {/* PROJECT DETAIL MODAL */}
+      {/* EXPANDED FLOATING PROJECT CARD */}
       {selectedProject && (
-        <div className="modal-overlay" onClick={() => setSelectedProject(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="modal-overlay floating-card-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selectedProject.title} expanded details`}
+          onClick={handleCloseExpanded}
+        >
+          <div className="modal-content floating-card-expanded" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
                 <span className="section-number">
@@ -498,8 +611,8 @@ export default function Projects({ showToast }) {
               <button
                 type="button"
                 className="modal-close-btn"
-                onClick={() => setSelectedProject(null)}
-                aria-label="Close modal"
+                onClick={handleCloseExpanded}
+                aria-label="Close expanded card"
               >
                 &times;
               </button>
