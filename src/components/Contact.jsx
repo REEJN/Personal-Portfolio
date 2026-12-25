@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 const RECIPIENT_EMAIL = 'Dandan.jenreet@gmail.com';
-const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${RECIPIENT_EMAIL}`;
+const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
 
 export default function Contact({ isModalOpen, onOpenContact, onCloseModal, showToast }) {
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
@@ -26,30 +26,36 @@ export default function Contact({ isModalOpen, onOpenContact, onCloseModal, show
     e.preventDefault();
     if (sending) return;
 
+    const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
+    if (!accessKey) {
+      setSubmitError('Contact form is not configured yet. Please use your email app below.');
+      return;
+    }
+
     setSending(true);
     setSubmitError(null);
 
     try {
-      const response = await fetch(FORMSUBMIT_ENDPOINT, {
+      const response = await fetch(WEB3FORMS_ENDPOINT, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
         body: JSON.stringify({
+          access_key: accessKey,
           name: formData.name.trim(),
           email: formData.email.trim(),
-          _replyto: formData.email.trim(),
-          subject: formData.subject.trim(),
-          _subject: `[Portfolio] ${formData.subject.trim()}`,
+          replyto: formData.email.trim(),
+          subject: `[Portfolio] ${formData.subject.trim()}`,
           message: formData.message.trim(),
-          _template: 'table',
+          from_name: 'REEJN Portfolio Contact',
         }),
       });
 
       const payload = await response.json().catch(() => ({}));
 
-      if (!response.ok || payload.success === 'false' || payload.success === false) {
+      if (!response.ok || !payload.success) {
         throw new Error(payload.message || 'Could not deliver message right now.');
       }
 
