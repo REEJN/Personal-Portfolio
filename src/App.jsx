@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FaCommentDots } from 'react-icons/fa6';
 
 import Header from './components/Header';
 import Hero from './components/Hero';
@@ -104,27 +105,16 @@ function App() {
 
         <Footer />
 
-        {/* QUICK FLOATING MESSAGE BUTTON */}
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '2rem',
-            left: 'clamp(1rem, 4vw, 2.5rem)',
-            zIndex: 90
-          }}
-          className="floating-action"
-        >
+        {/* QUICK FLOATING MESSAGE BUBBLE */}
+        <div className="floating-action">
           <button
             type="button"
             onClick={() => setIsContactModalOpen(true)}
-            className="btn-primary"
-            style={{
-              padding: '0.6rem 1.2rem',
-              fontSize: '0.8rem',
-              boxShadow: '4px 4px 0px var(--fg)'
-            }}
+            className="floating-message-bubble"
+            aria-label="Send a message"
+            title="Send a message"
           >
-            &plus; MESSAGE
+            <FaCommentDots aria-hidden="true" />
           </button>
         </div>
 

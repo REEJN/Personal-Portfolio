@@ -1,24 +1,86 @@
 import React, { useState } from 'react';
 
+const RECIPIENT_EMAIL = 'Dandan.jenreet@gmail.com';
+const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
+
 export default function Contact({ isModalOpen, onOpenContact, onCloseModal, showToast }) {
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
+  const [sending, setSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const userEmail = 'Dandan.jenreet@gmail.com';
+  const [submitError, setSubmitError] = useState(null);
 
   const handleCopyEmail = () => {
-    navigator.clipboard.writeText(userEmail);
+    navigator.clipboard.writeText(RECIPIENT_EMAIL);
     showToast('Email copied to clipboard!');
   };
 
-  const handleSubmit = (e) => {
+  const buildMailtoHref = () => {
+    const subject = encodeURIComponent(formData.subject || 'Portfolio Inquiry');
+    const body = encodeURIComponent(
+      `From: ${formData.name} (${formData.email})\n\n${formData.message}`
+    );
+    return `mailto:${RECIPIENT_EMAIL}?subject=${subject}&body=${body}`;
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      onCloseModal();
+    if (sending) return;
+
+    const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
+    if (!accessKey) {
+      setSubmitError('Contact form is not configured yet. Please use your email app below.');
+      return;
+    }
+
+    setSending(true);
+    setSubmitError(null);
+
+    try {
+      const response = await fetch(WEB3FORMS_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          access_key: accessKey,
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          replyto: formData.email.trim(),
+          subject: `[Portfolio] ${formData.subject.trim()}`,
+          message: formData.message.trim(),
+          from_name: 'REEJN Portfolio Contact',
+        }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.message || 'Could not deliver message right now.');
+      }
+
+      setSubmitted(true);
       showToast('Message sent successfully!');
       setFormData({ name: '', email: '', subject: '', message: '' });
-    }, 1200);
+
+      setTimeout(() => {
+        setSubmitted(false);
+        onCloseModal();
+      }, 1800);
+    } catch (err) {
+      setSubmitError(
+        err?.message || 'Unable to send automatically. You can open your email app below.'
+      );
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleClose = () => {
+    if (sending) return;
+    setSubmitError(null);
+    setSubmitted(false);
+    onCloseModal();
   };
 
   return (
@@ -38,7 +100,7 @@ export default function Contact({ isModalOpen, onOpenContact, onCloseModal, show
           </p>
 
           <div className="email-copy-box">
-            <span className="email-text">{userEmail}</span>
+            <span className="email-text">{RECIPIENT_EMAIL}</span>
             <button type="button" className="copy-btn" onClick={handleCopyEmail}>
               COPY EMAIL
             </button>
@@ -53,8 +115,8 @@ export default function Contact({ isModalOpen, onOpenContact, onCloseModal, show
               <span>LINKEDIN</span>
               <span style={{ marginLeft: 'auto' }}>&#8599;</span>
             </a>
-            <a href={`mailto:${userEmail}`} className="social-card" style={{ gridColumn: 'span 2' }}>
-              <span>DIRECT MAIL ({userEmail})</span>
+            <a href={`mailto:${RECIPIENT_EMAIL}`} className="social-card" style={{ gridColumn: 'span 2' }}>
+              <span>DIRECT MAIL ({RECIPIENT_EMAIL})</span>
               <span style={{ marginLeft: 'auto' }}>&#8599;</span>
             </a>
           </div>
@@ -80,8 +142,8 @@ export default function Contact({ isModalOpen, onOpenContact, onCloseModal, show
 
       {/* CONTACT FORM MODAL */}
       {isModalOpen && (
-        <div className="modal-overlay" onClick={onCloseModal}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
+        <div className="modal-overlay" onClick={handleClose}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
                 <span className="section-number">DIRECT MESSAGE</span>
@@ -90,7 +152,7 @@ export default function Contact({ isModalOpen, onOpenContact, onCloseModal, show
               <button
                 type="button"
                 className="modal-close-btn"
-                onClick={onCloseModal}
+                onClick={handleClose}
                 aria-label="Close message modal"
               >
                 &times;
@@ -100,19 +162,31 @@ export default function Contact({ isModalOpen, onOpenContact, onCloseModal, show
             {submitted ? (
               <div style={{ padding: '2rem 0', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
                 <h4>[ MESSAGE SENT ]</h4>
-                <p style={{ marginTop: '0.5rem' }}>Thank you! I will respond promptly.</p>
+                <p style={{ marginTop: '0.5rem' }}>
+                  Thank you! Your message has been delivered to {RECIPIENT_EMAIL}.
+                </p>
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
+                {submitError && (
+                  <div className="contact-error-box" role="alert">
+                    <span>{submitError}</span>
+                    <a href={buildMailtoHref()} className="link-btn" style={{ fontSize: '0.78rem' }}>
+                      OPEN EMAIL APP &#8599;
+                    </a>
+                  </div>
+                )}
+
                 <div className="form-group">
                   <label className="form-label" htmlFor="name">Your Name</label>
                   <input
                     id="name"
                     type="text"
                     required
+                    disabled={sending}
                     className="form-input"
                     value={formData.name}
-                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="Jane Doe"
                   />
                 </div>
@@ -123,9 +197,10 @@ export default function Contact({ isModalOpen, onOpenContact, onCloseModal, show
                     id="email"
                     type="email"
                     required
+                    disabled={sending}
                     className="form-input"
                     value={formData.email}
-                    onChange={e => setFormData({ ...formData, email: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="jane@example.com"
                   />
                 </div>
@@ -136,9 +211,10 @@ export default function Contact({ isModalOpen, onOpenContact, onCloseModal, show
                     id="subject"
                     type="text"
                     required
+                    disabled={sending}
                     className="form-input"
                     value={formData.subject}
-                    onChange={e => setFormData({ ...formData, subject: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                     placeholder="Project Inquiry"
                   />
                 </div>
@@ -149,18 +225,24 @@ export default function Contact({ isModalOpen, onOpenContact, onCloseModal, show
                     id="message"
                     rows="4"
                     required
+                    disabled={sending}
                     className="form-textarea"
                     value={formData.message}
-                    onChange={e => setFormData({ ...formData, message: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     placeholder="Write your message here..."
-                  ></textarea>
+                  />
                 </div>
 
                 <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
-                  <button type="submit" className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}>
-                    SUBMIT MESSAGE &crarr;
+                  <button
+                    type="submit"
+                    disabled={sending}
+                    className="btn-primary"
+                    style={{ flex: 1, justifyContent: 'center', opacity: sending ? 0.7 : 1 }}
+                  >
+                    {sending ? 'SENDING...' : 'SUBMIT MESSAGE \u21B5'}
                   </button>
-                  <button type="button" className="btn-secondary" onClick={onCloseModal}>
+                  <button type="button" className="btn-secondary" onClick={handleClose} disabled={sending}>
                     CANCEL
                   </button>
                 </div>
